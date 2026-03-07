@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text } from 'react-native-paper';
+import { FAB, Text } from 'react-native-paper';
 import dayjs from 'dayjs';
 import { useAppContext } from '../context/AppContext';
 import { TaskList } from '../components/TaskList';
+import { NewTaskModal } from '../components/NewTaskModal';
 
 export default function HomeScreen() {
   const { tasks, userSettings } = useAppContext();
   const today = dayjs().format('YYYY-MM-DD');
+  const [modalVisible, setModalVisible] = useState(false);
 
   const todayTasks = tasks
     .filter((t) => dayjs(t.deadline).format('YYYY-MM-DD') === today)
@@ -25,6 +27,20 @@ export default function HomeScreen() {
       ) : (
         <TaskList tasks={todayTasks} />
       )}
+
+      <FAB
+        style={styles.fab}
+        icon="plus"
+        label="快速添加"
+        small
+        onPress={() => setModalVisible(true)}
+      />
+
+      <NewTaskModal
+        visible={modalVisible}
+        onDismiss={() => setModalVisible(false)}
+        initialDate={today}
+      />
     </View>
   );
 }
@@ -40,6 +56,11 @@ const styles = StyleSheet.create({
   },
   empty: {
     marginTop: 24,
+  },
+  fab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
   },
 });
 

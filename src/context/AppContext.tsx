@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { extractSummary } from '../utils/summary';
 
 // 对照 development.md 2.3 存储模型 & PRD.md 演示数据
 
@@ -9,6 +10,7 @@ export interface Task {
   content: string;
   deadline: string; // ISO 8601 格式
   isCompleted: boolean;
+  summary?: string;
 }
 
 export interface SourceDefinition {
@@ -57,7 +59,7 @@ const initialUserSettings: UserSettings = {
   isLoggedIn: false,
 };
 
-// 参考 PRD.md 5. 预置演示数据（10 条，年份 2026）
+// 预置演示数据（5 条，年份 2026）
 const seedTasks: Task[] = [
   {
     id: '1',
@@ -65,6 +67,7 @@ const seedTasks: Task[] = [
     content: '史纲口述史访谈在今天 19:00 前提交学在浙大。',
     deadline: '2026-02-23T19:00:00',
     isCompleted: false,
+    summary: extractSummary('史纲口述史访谈在今天 19:00 前提交学在浙大。'),
   },
   {
     id: '2',
@@ -72,6 +75,7 @@ const seedTasks: Task[] = [
     content: '机器人协会纳新题请在 5 月 1 日之前提交。',
     deadline: '2026-05-01T23:59:00',
     isCompleted: false,
+    summary: extractSummary('机器人协会纳新题请在 5 月 1 日之前提交。'),
   },
   {
     id: '3',
@@ -79,55 +83,23 @@ const seedTasks: Task[] = [
     content: '志愿活动证明表格请在 4 月 28 日前提交。',
     deadline: '2026-04-28T23:59:00',
     isCompleted: false,
+    summary: extractSummary('志愿活动证明表格请在 4 月 28 日前提交。'),
   },
   {
     id: '4',
     source: '钉钉',
-    content: '科研训练答辩论文请在今天 17:00 前交到老师邮箱。',
-    deadline: '2026-02-23T17:00:00',
-    isCompleted: false,
-  },
-  {
-    id: '5',
-    source: '飞书',
     content: '单位实习申请表请在今天 18:00 之前提交。',
     deadline: '2026-02-23T18:00:00',
     isCompleted: false,
+    summary: extractSummary('单位实习申请表请在今天 18:00 之前提交。'),
   },
   {
-    id: '6',
-    source: '微信',
-    content: '数学建模大赛缴费请在 4 月 20 日之前完成。',
-    deadline: '2026-04-20T23:59:00',
-    isCompleted: false,
-  },
-  {
-    id: '7',
-    source: '飞书',
-    content: '周报提交，截止今天 20:00。',
-    deadline: '2026-02-23T20:00:00',
-    isCompleted: false,
-  },
-  {
-    id: '8',
+    id: '5',
     source: '其他',
     content: '校园网续费，今天 23:59 到期。',
     deadline: '2026-02-23T23:59:00',
     isCompleted: false,
-  },
-  {
-    id: '9',
-    source: '钉钉',
-    content: '体测数据确认，截止今天 21:00。',
-    deadline: '2026-02-23T21:00:00',
-    isCompleted: false,
-  },
-  {
-    id: '10',
-    source: '微信',
-    content: '团日心得，5 月 4 日前提交。',
-    deadline: '2026-05-04T23:59:00',
-    isCompleted: false,
+    summary: extractSummary('校园网续费，今天 23:59 到期。'),
   },
 ];
 
@@ -183,12 +155,19 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
 
   const addTask = (task: Omit<Task, 'id'>) => {
     const id = Date.now().toString();
-    const next = [...tasks, { ...task, id }];
+    const next = [...tasks, { ...task, id, summary: extractSummary(task.content) }];
     void persistTasks(next);
   };
 
   const updateTask = (id: string, partial: Partial<Task>) => {
-    const next = tasks.map((t) => (t.id === id ? { ...t, ...partial } : t));
+    const next = tasks.map((t) => {
+      if (t.id !== id) return t;
+      const merged = { ...t, ...partial };
+      return {
+        ...merged,
+        summary: extractSummary(merged.content),
+      };
+    });
     void persistTasks(next);
   };
 

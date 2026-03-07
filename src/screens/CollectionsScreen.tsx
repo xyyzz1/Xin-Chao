@@ -115,19 +115,19 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   label: {
-    marginTop: 8,
-    marginBottom: 8,
+    marginTop: 4,
+    marginBottom: 4,
   },
   chipsRow: {
-    marginBottom: 12,
+    marginBottom: 6,
   },
   chip: {
     marginRight: 8,
   },
   card: {
-    marginBottom: 12,
+    marginBottom: 8,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 10,
   },
   otherCard: {
     borderColor: '#9E9E9E',

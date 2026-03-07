@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { List, Text } from 'react-native-paper';
 import { Swipeable } from 'react-native-gesture-handler';
 import dayjs from 'dayjs';
 import { Task, useAppContext } from '../context/AppContext';
+import { EditTaskModal } from './EditTaskModal';
 
 interface Props {
   tasks: Task[];
@@ -11,6 +12,7 @@ interface Props {
 
 export function TaskList({ tasks }: Props) {
   const { removeTask, updateTask } = useAppContext();
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const renderRightActions = (id: string) => (
     <View style={styles.deleteContainer}>
@@ -42,13 +44,20 @@ export function TaskList({ tasks }: Props) {
           onSwipeableOpen={() => handleDelete(task.id)}
         >
           <List.Item
-            title={`${dayjs(task.deadline).format('HH:mm')} ${task.content}`}
+            title={`${dayjs(task.deadline).format('HH:mm')} ${task.summary ?? task.content}`}
             description={`来自：${task.source}`}
+            onPress={() => setEditingTask(task)}
             onLongPress={() => handleLongPress(task)}
             titleStyle={task.isCompleted ? styles.completed : undefined}
           />
         </Swipeable>
       ))}
+
+      <EditTaskModal
+        visible={!!editingTask}
+        task={editingTask}
+        onDismiss={() => setEditingTask(null)}
+      />
     </View>
   );
 }

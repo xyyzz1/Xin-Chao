@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, List, Text, TextInput } from 'react-native-paper';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Dialog, List, Portal, Text, TextInput } from 'react-native-paper';
 import { useAppContext } from '../context/AppContext';
 
 export default function SettingsScreen() {
@@ -9,6 +9,7 @@ export default function SettingsScreen() {
   const [avatar, setAvatar] = useState(userSettings.avatar);
   const [newSourceName, setNewSourceName] = useState('');
   const [newSourceColor, setNewSourceColor] = useState('#2196F3');
+   const [logoutDialogVisible, setLogoutDialogVisible] = useState(false);
 
   const handleSaveProfile = () => {
     updateUserSettings({ username, avatar });
@@ -27,14 +28,7 @@ export default function SettingsScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert('退出登录', '确定要退出当前账户吗？', [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '退出',
-        style: 'destructive',
-        onPress: () => updateUserSettings({ isLoggedIn: false }),
-      },
-    ]);
+    setLogoutDialogVisible(true);
   };
 
   return (
@@ -100,6 +94,29 @@ export default function SettingsScreen() {
           退出登录
         </Button>
       </View>
+
+      <Portal>
+        <Dialog
+          visible={logoutDialogVisible}
+          onDismiss={() => setLogoutDialogVisible(false)}
+        >
+          <Dialog.Title>退出登录</Dialog.Title>
+          <Dialog.Content>
+            <Text>确定要退出当前账户吗？</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setLogoutDialogVisible(false)}>取消</Button>
+            <Button
+              onPress={() => {
+                setLogoutDialogVisible(false);
+                updateUserSettings({ isLoggedIn: false });
+              }}
+            >
+              退出
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </ScrollView>
   );
 }

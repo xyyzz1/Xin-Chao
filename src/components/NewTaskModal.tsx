@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Modal, Portal, Text, TextInput } from 'react-native-paper';
 import dayjs from 'dayjs';
@@ -17,38 +17,35 @@ export function NewTaskModal({ visible, onDismiss, initialDate }: Props) {
   const [content, setContent] = useState('');
   const [manualDate, setManualDate] = useState(initialDate ?? dayjs().format('YYYY-MM-DD'));
   const [manualTime, setManualTime] = useState('23:59');
-  const [showManualPicker, setShowManualPicker] = useState(false);
-
-  const parsedDate = useMemo(() => {
-    const result = timeParser(content);
-    if (!result) {
-      return null;
-    }
-    return dayjs(result);
-  }, [content]);
-
-  const effectiveDeadline = useMemo(() => {
-    if (parsedDate && !showManualPicker) {
-      return parsedDate;
-    }
-    const dt = dayjs(`${manualDate}T${manualTime}`);
-    return dt.isValid() ? dt : dayjs();
-  }, [parsedDate, showManualPicker, manualDate, manualTime]);
+  const [parseMessage, setParseMessage] = useState<string | null>(null);
 
   const handleChangeContent = (text: string) => {
     setContent(text);
-    const result = timeParser(text);
-    setShowManualPicker(!result);
+    // 仅记录内容变化，不自动解析，避免覆盖手动时间
+    setParseMessage(null);
+  };
+
+  const handleParseTime = () => {
+    const result = timeParser(content);
+    if (!result) {
+      setParseMessage('未能从文本中解析出时间，请手动设置。');
+      return;
+    }
+    const d = dayjs(result);
+    setManualDate(d.format('YYYY-MM-DD'));
+    setManualTime(d.format('HH:mm'));
+    setParseMessage(`解析出的时间：${d.format('YYYY-MM-DD HH:mm')}`);
   };
 
   const handleSubmit = () => {
     if (!source.trim() || !content.trim()) {
       return;
     }
+    const dt = dayjs(`${manualDate}T${manualTime}`);
     addTask({
       source: source.trim(),
       content: content.trim(),
-      deadline: effectiveDeadline.toISOString(),
+      deadline: (dt.isValid() ? dt : dayjs()).toISOString(),
       isCompleted: false,
     });
     setSource('');
@@ -84,30 +81,29 @@ export function NewTaskModal({ visible, onDismiss, initialDate }: Props) {
           onChangeText={handleChangeContent}
           style={styles.input}
         />
+        <View style={styles.parseRow}>
+          <Button mode="outlined" onPress={handleParseTime} compact>
+            解析时间
+          </Button>
+          {parseMessage ? <Text style={styles.preview}>{parseMessage}</Text> : null}
+        </View>
 
-        {parsedDate && !showManualPicker ? (
-          <Text style={styles.preview}>
-            解析出的时间：{parsedDate.format('YYYY-MM-DD HH:mm')}
-          </Text>
-        ) : (
-          <View style={styles.manualRow}>
-            <Text style={styles.preview}>未能解析时间，请手动输入：</Text>
-            <TextInput
-              label="日期 (YYYY-MM-DD)"
-              mode="outlined"
-              value={manualDate}
-              onChangeText={setManualDate}
-              style={styles.manualInput}
-            />
-            <TextInput
-              label="时间 (HH:mm)"
-              mode="outlined"
-              value={manualTime}
-              onChangeText={setManualTime}
-              style={styles.manualInput}
-            />
-          </View>
-        )}
+        <View style={styles.manualRow}>
+          <TextInput
+            label="日期 (YYYY-MM-DD)"
+            mode="outlined"
+            value={manualDate}
+            onChangeText={setManualDate}
+            style={styles.manualInput}
+          />
+          <TextInput
+            label="时间 (HH:mm)"
+            mode="outlined"
+            value={manualTime}
+            onChangeText={setManualTime}
+            style={styles.manualInput}
+          />
+        </View>
 
         <View style={styles.actions}>
           <Button onPress={onDismiss}>取消</Button>
@@ -138,10 +134,16 @@ const styles = StyleSheet.create({
     color: '#666',
   },
   manualRow: {
+    marginTop: 8,
     marginBottom: 8,
   },
   manualInput: {
     marginBottom: 8,
+  },
+  parseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   actions: {
     flexDirection: 'row',
